@@ -1,0 +1,19 @@
+{
+  "utc": "2026-12-29T14:31:51.847529+00:00",
+  "algorithm": "sha256-lf",
+  "files": {
+    "evaluation/next_protocol.md": "0499cee172b9b9a2041fc619b15bd8453774f006a446a9c2d64ce3da2861cb83",
+    "evaluation/next_routes.py": "8896940931f3dc37a1daa1d565dbe87d99001ee7959223ea87eb6a87427b3892",
+    "evaluation/retrieve.py": "134170361fa5c7570e11c01ecf5c6cc0eb4185f019c96f52116f8e6831325217",
+    "evaluation/pg_study.py": "76501b072409f3f64f5008e69861692abe6b4ab5dbd68690e30609042f4102e4",
+    "medrag/investigator.py": "9c714e9e637e4fecdcedbfba4da742456ab8ddeba021520445e5f3eb1c8974e1",
+    "medrag/sequence.py": "731b5ca78e5b82cba7136e51be1ecf623a73c072a73b0fc44323a96a4b608512",
+    "medrag/set_search.py": "5754770a1a08ca282436b5d9e24d20b339b440ead70da09ca493c5b41eaea4bd",
+    "medrag/local_mcp.py": "cda1d4d029ab8616edade1b718a4ed0aebb47deb50c92eacdd6aadc837b060d8",
+    "medrag/mcp_catalog.py": "67dc27ee1d60fa33d97d43e861e6a2ea6c8003838bf163585c1ebe8c76b3ded9",
+    "holdout/cases.json": "c0f21885b457b10cc17977f638f6c49621bbdc995c1a1449359e4baae3c819b8",
+    "holdout/gold.json": "f1b62a9bf3fe7cfd48b5e242320c5129e154262bd7ca51a7c449aa0350349351",
+    "holdout/generator.py": "74aa09959204230e6a04dbd1fb9c5abeb12556555396bfee7dbb33854cf4035c",
+    "holdout/design.md": "da984bc3c0e209b0d360a2777818dd45529795f87ee3579352cebabd960dceb2"
+  }
+}

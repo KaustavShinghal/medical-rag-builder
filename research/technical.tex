@@ -1,0 +1,69 @@
+\appendix
+\section{Technical supplement}\label{sec:supplement}
+\subsection{Reconstructing an event sequence}
+Consider a fictional course that began on 12 February 2024. The question is how far the subject walked unassisted in the morning on the nearest recorded days before and after the course began. Figure~\ref{fig:sequence} shows why neither the nearest date nor a single top-ranked result is sufficient.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=1.28cm,y=1cm,font=\small]
+\draw[->,>=Stealth](-.4,0)--(10.65,0);
+\foreach \x/\lab in {0/7,1/8,5/12,8/15,9/16}{
+ \draw (\x,.08)--(\x,-.08);
+ \node[below,font=\small] at (\x,-.07){\lab};
+}
+\draw[dashed] (5,-1.16)--(5,1.22);
+\node[fill=white,inner sep=2pt,font=\small\bfseries] at (5,1.1) {Course begins};
+\fill (0,0) circle (2.3pt);
+\draw (0,.12)--(0,.62) node[above right,xshift=-5pt] {110 m};
+\draw[fill=white] (1,0) circle (2.5pt);
+\draw (1,-.5)--(1,-.82) node[below right,xshift=-15pt]{130 m, assisted};
+\node[fill=white,inner sep=1pt] at (5,-.9) {120 m, same day};
+\draw[fill=white] (5,0) circle (2.5pt);
+\fill (8,0) circle (2.3pt);
+\draw (8,.12)--(8,.62) node[above]{135 m and 140 m};
+\draw[fill=white] (9,0) circle (2.5pt);
+\draw (9,-.5)--(9,-.82) node[below]{145 m, later};
+\node at (5,-1.72){Day of February 2024};
+\end{tikzpicture}
+\caption{An executable fictional case. Solid markers identify the two qualifying days. The comparison retains both observations on the later day. Open markers denote observations excluded from this particular comparison.}
+\label{fig:sequence}
+\end{figure}
+
+The candidate first locates the reference assertion, then checks its literal event date. An entry on 8 February is closer than the 7 February observation but concerns an assisted walk. A same-day observation cannot be placed before or after the course using day precision alone. On 15 February two reports qualify. Selecting the larger one without disclosing the other would change the apparent difference.
+
+The following local requests use the example in \ol{setup/check\_sequence.py}. The first call locates the anchor. The second uses the returned assertion identifier. A two-row page ends before either of the later readings is visible.
+\begin{quote}
+\small\ttfamily\raggedright
+get\_record\_series(concepts=["Course"])\\[3pt]
+get\_event\_neighbors(anchor\_id=anchor,\\
+\hspace*{1em}concepts=["Walking distance"], unit="m",\\
+\hspace*{1em}require\_terms=["unassisted", "morning"], limit=2)
+\end{quote}
+Follow the continuation cursor with unchanged arguments. Inspect the unfiltered series for alternative wording and the original lines for negation. Literal filters cannot establish the meaning of every phrase. The comparison establishes a sequence of recorded measurements, without assigning an effect to the course.
+
+\subsection{Scoring and replication}
+For each request, let $D_i$ be the documents returned in the first five positions and $G_i$ the reference set. We report the mean of $\lvert D_i\cap G_i\rvert/\lvert G_i\rvert$ over questions, and count a complete request only when $G_i\subseteq D_i$. The reader exercise uses a stricter equality test on cited identifiers. It receives more evidence per history and shares it across questions. Comparing these endpoints as though they were obtained under a common budget would be misleading.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Complete evidence by the number of sources required on the 60-question test}
+\label{tab:size}\vspace{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+Required sources & Questions & A & B & C & E & R & X\\\midrule
+One & 16 & 14 & 16 & 15 & 15 & 16 & 16\\
+Two & 13 & 8 & 11 & 10 & 4 & 10 & 9\\
+Three & 21 & 7 & 15 & 14 & 6 & 16 & 16\\
+Four & 10 & 2 & 5 & 3 & 2 & 4 & 4\\\midrule
+Total & 60 & 31 & 47 & 42 & 27 & 46 & 45\\
+\bottomrule
+\end{tabular*}
+\note{A denotes lexical search, B dense search, C fusion, E the earlier tool route, R the revised route and X the reranked route. Each entry counts complete packets at depth five.}
+\end{table}
+
+Run \ol{python -B evaluation/next\_score.py} to reconstruct Table~\ref{tab:size}. The \ol{holdout} output gives the counts under \ol{by\_required} for each method. The original and revised protocols are distributed separately. Raw personal records are unnecessary for either computation.
+
+\subsection{Design implications for record systems}
+Three choices were consequential. First, store the event and issue dates independently. When reconstructing what was knowable on a given day, omit material with unknown availability and identify that exclusion. Second, preserve the identity of every candidate source through filtering. Otherwise a reader cannot distinguish a reference omitted from the packet from one it received but ignored. Third, expose the size of a series and the cost of continuing it. An assistant should be able to explain which records it could see, which ones it retrieved and which ones it cited.
+
+A deployment can test these properties before accepting personal data. The supplied functional rehearsal generates 1,000 short fictional originals. It holds 50 findings and retains 50 undated entries among the 950 approved findings. A complete walk returned those 950 entries across 39 pages. Repeating publication inserted no additional rows. Withdrawing one approval reduced the visible count to 949 and invalidated the earlier cursor. An independent profile restore preserved the original review state. This is a software check on compact text. It measures neither recognition of scanned material nor reader accuracy on a thousand-document history.

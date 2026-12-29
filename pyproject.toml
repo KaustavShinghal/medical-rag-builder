@@ -1,0 +1,41 @@
+[build-system]
+requires = ["hatchling==1.29.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "medical-rag-builder"
+version = "0.2.0rc1"
+description = "Review local records and investigate dated evidence through read-only tools"
+requires-python = ">=3.12,<3.13"
+authors = [{name = "Kaustav Shinghal"}]
+license = "Apache-2.0"
+readme = "README.md"
+dependencies = []
+
+[project.urls]
+Homepage = "https://kaustavshinghal.github.io/medical-rag-builder/"
+Repository = "https://github.com/KaustavShinghal/medical-rag-builder"
+Research = "https://kaustavshinghal.github.io/medical-rag-builder/research/paper.pdf"
+
+[project.scripts]
+medical-memory = "medrag.builder:main"
+medical-memory-review = "medrag.guided:main"
+medical-memory-ocr = "medrag.offline_ocr:main"
+medical-memory-protect = "medrag.protected_backup:main"
+medical-memory-mcp = "medrag.local_mcp:main"
+
+[project.optional-dependencies]
+pdf = ["pypdf==6.21.4"]
+ocr = ["pillow==13.0.0","pypdf==6.21.4"]
+mcp = ["llama-index-core==0.14.26", "pgvector==0.5.1", "psycopg[binary]==3.3.9", "pydantic==2.14.4", "mcp==2.0.0", "anyio==4.16.0", "starlette==1.10.0","uvicorn==0.55.0"]
+encoder = ["numpy==2.5.5", "onnxruntime==1.32.0", "tokenizers==0.23.3"]
+test = ["pytest==9.2.0"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["medrag"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/medrag", "/tests", "/setup", "/examples", "/docs", "/*.md", "/LICENSE", "/pyproject.toml", "/CITATION.cff", "/deployment", "/evaluation", "/research/*.tex", "/research/*.md", "/research/*.pdf", "/website"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

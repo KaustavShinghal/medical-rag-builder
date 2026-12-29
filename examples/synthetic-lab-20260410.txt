@@ -1,0 +1,5 @@
+FICTIONAL MEDICAL RAG BUILDER DEMONSTRATION
+Name: Alex Synthetic
+Specimen date: 2026-04-10
+Sample marker: 42 fictional units
+Unreviewed interpretation: condition suspected

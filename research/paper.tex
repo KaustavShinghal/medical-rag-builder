@@ -1,0 +1,575 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\renewcommand{\rmdefault}{ptm}
+\usepackage{amsmath,geometry,booktabs,array,tabularx,graphicx,xcolor,tikz}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\geometry{a4paper,top=28mm,bottom=38mm,left=27mm,right=27mm,footskip=24pt}
+\usepackage[hidelinks,bookmarksnumbered=true]{hyperref}
+\hypersetup{pdftitle={Building a Source-Linked AI Memory System for Longitudinal Medical Records},pdfauthor={Kaustav Shinghal},pdfsubject={Retrieval and verification in fictional longitudinal records},pdfkeywords={health records, information retrieval, temporal reasoning, verification, synthetic benchmark}}
+\pagestyle{plain}
+\raggedbottom
+\setlength{\parindent}{1.1em}
+\setlength{\parskip}{0pt plus .3pt}
+\setlength{\emergencystretch}{1.4em}
+\setlength{\textfloatsep}{14pt plus 2pt minus 3pt}
+\setlength{\intextsep}{12pt plus 2pt minus 2pt}
+\setlength{\floatsep}{11pt plus 2pt minus 2pt}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.13}
+\renewcommand{\topfraction}{.92}
+\renewcommand{\bottomfraction}{.80}
+\renewcommand{\textfraction}{.10}
+\renewcommand{\floatpagefraction}{.77}
+\clubpenalty=10000 \widowpenalty=10000 \displaywidowpenalty=10000
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{0pt}{-2.4ex plus -.4ex minus -.2ex}{1.1ex}{\normalfont\bfseries\fontsize{13}{15}\selectfont}}
+\renewcommand\subsection{\@startsection{subsection}{2}{0pt}{-1.8ex plus -.2ex minus -.2ex}{.7ex}{\normalfont\bfseries\normalsize}}
+\long\def\@makecaption#1#2{\par\small\noindent\textbf{#1.}\enspace #2\par}
+\makeatother
+\newcommand{\note}[1]{\par\vspace{3pt}{\small\noindent #1\par}}
+\newcommand{\ol}[1]{\texttt{#1}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:#1}.}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\lead}[1]{\par\smallskip\noindent\textbf{#1}\enspace}
+\begin{document}
+\begingroup
+\setlength{\parindent}{0pt}
+\hrule height 2.6pt
+\vspace{10pt}
+{\centering\fontsize{17.28}{20.5}\selectfont\bfseries
+Building a Source-Linked AI Memory System\\
+for Longitudinal Medical Records\par}
+\vspace{10pt}\hrule height .7pt\vspace{15pt}
+{\centering\large\bfseries Kaustav Shinghal\par}
+\vspace{2pt}
+{\centering\footnotesize \href{https://github.com/KaustavShinghal/medical-rag-builder}{Companion software and synthetic study}\enspace\rule[.3ex]{.22em}{.22em}\enspace\href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0 (manuscript)}\par}
+\vspace{5pt}
+{\centering\large\bfseries Abstract\par}
+\vspace{5pt}
+\leftskip=1.95em\rightskip=1.95em\small
+A search can retrieve a prescription while missing the later note that documents a change in use. We study how a reader's evidence budget affects this failure in Medical RAG Builder, a local system that links reviewed findings to dated source passages. In 120 questions from twelve pairs of fictional histories, reciprocal rank fusion and a fixed tool workflow both produced correct answers with exact citations when given five passages. At two passages, fusion missed six follow-ups. A simple label match could retrieve all required evidence on this corpus. On 40 harder questions about repeated visits, the tool workflow retrieved complete support in 22 cases and fusion in 28. We revised the workflow and tested it on a separate set of 60 questions over 348 records. With five passages, the revision recovered 46 complete sets, compared with 27 for the earlier workflow, 42 for fusion and 47 for dense search. Four AI readers subsequently matched the reference citations for all 60 questions using a broader review that returned 328 of 336 approved excerpts. This exercise scored source selection only. The results show how omissions depend on task structure, ranking and the scope of review. They do not establish clinical accuracy.\par
+\endgroup
+\section{Introduction}
+A longitudinal question can require several documents even when its answer fits in a sentence. Consider a patient who received a prescription in February, attended an unrelated follow-up in May and reported stopping the medication in June. Retrieving the order is insufficient. A reader must also find the June statement and distinguish a report of stopping from a known last dose.
+
+We built Medical RAG Builder to investigate how an assistant can reconstruct such sequences from scattered documents. The system stores original files, separates provisional readings from reviewed findings, and exposes scoped queries through the Model Context Protocol (MCP) \cite{mcp}. The engineering question is how to choose between a short ranked list and a wider review when a missing source could change the conclusion.
+
+\subsection{Evidence loss in a worked example}
+Table~\ref{tab:1} presents a question from the first experiment. Both methods used the same reader and answer options. The ordering of the passages changed which facts the reader could establish.
+
+\noindent\textit{Question.} Reconstruct the documented naproxen order date and follow-up use together.
+
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Document ranks for a medication history question (family F09, variant A)}\label{tab:1}\vspace{4pt}
+\begin{tabularx}{\linewidth}{@{}lYrr@{}}
+\toprule
+Original date & Text after the date in the record & Fusion & Tools\\\midrule
+13 Feb 2017 & Take-home prescription includes naproxen. & 1 & 1\\
+1 May 2017 & Visit for itching. Follow-up arranged for 2017-11-04. & 2 & 4\\
+6 Jun 2017 & Sports clinic asked about naproxen. Stopped, per patient. & 3 & 2\\
+\bottomrule
+\end{tabularx}
+\note{The prefix identifying each passage as fictional is omitted. The tool column refers to the original fixed route.}
+\end{table}
+
+\par\noindent
+The May note contains the word ``follow-up.'' It is a good lexical match, but its text concerns another problem. Under a two-passage limit, the fusion reader saw the prescription and the May note. It selected ``Order or later use not established'' and returned an empty citation list. Given these passages, there was no safe basis for claiming later use. Relative to the available archive, the answer was incomplete.
+
+The tool route put the June statement second. Its reader selected ``Prescribed 2017-02-13, reported stopping'' and cited February and June. At five passages, both methods returned that answer. The June entry records a report of stopping. It gives neither the exact date of the last dose nor a reason for stopping.
+\subsection{Contributions}
+A reasonable reader decision can mask a retrieval failure. Evaluating only the first relevant match would credit both systems. Evaluating only unsupported statements could even reward returning nothing. We therefore score whether the system recovered \emph{all} required records and whether the selected answer used them correctly.
+The evaluation package includes the source texts and rankings for this example under question \ol{q1c0ce6264f6d2f} (Section~\ref{sec:20}).
+
+\section{Related work}\label{sec:2}
+\subsection{Medical question answering and record retrieval}
+A medical knowledge benchmark can ask which general statement is correct. A record question asks what a particular source documents, about whom, and when. Xiong et al. study retrieval configurations for medical question answering in MIRAGE \cite{xiong}. Our comparison uses a different unit of evidence, a short dated passage in a single history. A plausible answer from general knowledge earns no credit without the required support.
+
+MedAlign uses clinician-generated instructions for electronic records \cite{medalign}. LongHealth uses detailed fictional cases and tests reasoning over long clinical documents \cite{longhealth}. Our cases trade much of that realism for a controlled intervention. We can change one statement and measure which answers move. The trade makes the experiment easier to reproduce and less representative of clinical work.
+\subsection{Temporal evidence and factual verification}
+EHRForge derives temporal questions from governed notes \cite{ehrforge}. EHRNote-ChatQA examines multi-turn reading of discharge summaries \cite{chat}. Both approaches address the recovery of evidence across encounters. We wrote the passages and questions from the same invented events. Each reader sees one question with no shared conversation state.
+
+Chung et al. examine factual verification of generated clinical documents against electronic records \cite{chung}. Pugh et al. distinguish patient narrative and structured evidence in discrepancy detection \cite{discrep}. Our deterministic checks have a narrower purpose. They verify a structured proposal against an approved source and clinical date. They cannot adjudicate every sentence of generated prose.
+\subsection{Document recognition}
+MedRepBench addresses interpretation of medical report images \cite{ocr}. That is an upstream problem here. The benchmark supplies clean text and curated fields. Images, handwriting, missing pages, conflicting identities and extraction errors can change performance before a ranking method sees a single passage.
+
+We connect a runnable review system to a paired, source-scored reading task and separate loss at retrieval, answer selection and verification. We make no claim that the ranking algorithms or the tool protocol itself are new.
+
+\section{System architecture}\label{sec:3}
+Figure~\ref{fig:system} distinguishes the roles of the operator and the analysis client. An operator stages and reviews material. An analysis client can ask bounded questions about a reviewed release. A saved file, a searchable passage and a supported statement are different objects.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Evidence retained and reasons to withhold a finding}\label{tab:2}\vspace{4pt}
+\begin{tabularx}{\linewidth}{@{}p{30mm}YY@{}}
+\toprule
+Stage & What is retained & What can stop a claim\\\midrule
+Intake & Original bytes, digest, order, filename aliases and page position. & Locked page, unsupported input, suspected duplicate.\\
+Reading & Text layer or supplied transcript, exact excerpt and offsets, prior readings. & Unreadable field, changed text, repeated literal without location.\\
+Review & Subject decision, field confirmations, revision, raw unit and date role. & Other person, missing review, uncertain attribution.\\
+Release & PostgreSQL records and an explicit list of permitted revisions. & Stale approval, changed digest or wrong source.\\
+Inquiry & Scoped search, chronology, calculation and verification. & Unsupported date, incompatible inputs, contrary evidence.\\
+\bottomrule
+\end{tabularx}
+\note{The operator profile uses SQLite. The separately provisioned database supports the read-only MCP server.}
+\end{table}
+
+\input{architecture}
+\subsection{Source attribution and access control}
+A grant binds assertion ID and revision to a source ID, reading ID, original digest and excerpt digest. Replacing the text requires review again. A source copy can preserve the same bytes without establishing that two different reports describe independent events. Equivalent clinical events across different files still require judgment.
+
+The server checks its reader role and serves only scoped responses. The tools distinguish whole-history coverage from the entries displayed. ``Whole'' refers to the approved release. Operator-held pages, exclusions and missing records can limit any conclusion. A report that has never been reviewed cannot be recovered by improving the ranker.
+
+The offline demo needs no external service. A remote AI client can receive returned excerpts. The study sent only newly invented question packets to a separate reader. No patient records entered the experiment.
+
+\section{Paired study design}\label{sec:4}
+We constructed 14 fictional families. Two were development cases, leaving 12 for evaluation. Each family has two variants. Every variant has 12 single-passage documents, including one excluded other-person document and one approved but undated note. Ten are approved and dated. Both primary arms had access to the same 11 eligible texts per variant.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Composition of the paired synthetic corpus}\label{tab:3}\vspace{4pt}
+\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule
+Unit & Development & Held out\\\midrule
+Authored families & 2 & 12\\
+Separate histories & 4 & 24\\
+Documents including exclusions & 48 & 288\\
+Eligible passages & 44 & 264\\
+Unique question positions before pairing & 10 & 60\\
+Question instances after pairing & 20 & 120\\
+Questions requiring two documents & 8 & 48\\
+Questions requiring a bounded refusal & 4 & 24\\
+\bottomrule
+\end{tabularx}
+\note{The resampling unit is the authored family. The last two rows describe question properties.}
+\end{table}
+
+\subsection{Controlled interventions}
+Each family varies one focal event, such as the disposition of a planned test. An altered result must change both a direct answer and a question joining it to earlier evidence. Three other questions should stay stable. The wording and option order are held fixed within each pair. Document identifiers are reassigned. That last design decision can affect score ties, which we examine separately.
+
+The four main domains are laboratory results, reported medication use, procedures and changing assessments. Each supplies 12 detail and 12 history questions across the test split. Another 16 questions ask about specific record details and eight ask about dates. The same basic structures recur across families. The split tests new combinations within a shared grammar.
+\subsection{Construction of the reference standard}
+The generator uses fixed rules and templates. Correct option positions were balanced in advance. Each option position was correct 30 times. A separate file contains the expected answer and minimal reference set. The retrieval process receives no answer key. Its input file includes options, but ranking uses only the question. The reader receives the options and selected passages, without the family, arm or expected answer.
+
+\subsection{Retrieval methods}\label{sec:5}
+
+\textbf{Lexical (A).} PostgreSQL full-text search uses the simple configuration. The harness scores the original question and a disjunction of retained query terms with \ol{ts\_rank\_cd}. Documents without an expanded lexical match are absent from this list.
+
+\textbf{Dense (B).} A pinned local BGE small English v1.5 encoder \cite{bge} produces a normalized 384-dimensional vector for each passage. Appending zeros fits the database schema without changing cosine distance. We prefix the query according to the model convention and use exact pgvector cosine distance.
+
+\textbf{Hybrid (C).} Each result list contributes reciprocal rank \cite{rrf}. For document $d$ and one-based ranks $r_j$, we sort in descending order of
+\[
+        S(d)=\sum_{j\in\{A,B\}:\,d\in j}\frac{1}{60+r_j(d)} .
+\]
+Equal scores are ordered by opaque source identifier. A missing lexical rank contributes zero. We retain the first five distinct passages.
+\subsection{Tool-assisted retrieval (E)}
+The client starts a local MCP session over standard input and output. For each history the client lists 25 tools, inspects the guide and checks release coverage. For each question it requests grouped context and draws evidence in round-robin order across groups. If fewer than five sources are found it appends unique investigation results. Each ranked source is checked by a separate evidence lookup. The reader receives at most five original excerpts.
+
+The route can use curated concepts and dates. The baselines rank text alone after the same eligibility filter. This is an operational comparison of two systems with different information and computational costs. It cannot isolate the effect of adding a protocol.
+\subsection{Reader configuration}
+GPT-6.2 Sol receives an integer-indexed set of four options and an ordered packet of IDs and original text. It returns one option and a list of citations under a strict JSON schema. Both routes use the same instructions, medium reasoning effort, Standard processing and a 2,048-token output limit. Tool selection was fixed for this experiment. Each call is independent and exposes neither the grading rubric for that case nor its paired variant.
+
+\subsection{Scoring and statistical analysis}\label{sec:6}
+For question $i$, let $G_i$ be the reference set, $R_i$ the visible packet, $A_i$ the cited set, and $y_i$ the expected answer choice. The primary success criterion is
+\[
+ P_i=\mathbf{1}\{\hat y_i=y_i\}\,
+     \mathbf{1}\{A_i=G_i\}\,
+     \mathbf{1}\{A_i\subseteq R_i\}\,V_i.
+\]
+Malformed replies and duplicate references fail. In the tool condition $V_i$ requires a verified dated row for each citation. In the conventional condition $V_i=1$. We also measure the same tool drafts without this additional check. A refusal passes only if the selected option correctly limits the conclusion and cites the source documenting the gap.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Reader conditions and passage budgets}\label{tab:4}\vspace{4pt}
+\begin{tabularx}{\linewidth}{@{}lYrr@{}}
+\toprule
+Label & Evidence and reader setup & Passages & Calls\\\midrule
+C & Hybrid, primary baseline & 5 & 120\\
+E & Fixed tool route and dated checks & 5 & 120\\
+D & Same E drafts before checks & 5 & 0 extra\\
+L, M & Hybrid and tool routes with tighter packets & 2 & 240\\
+F & All eligible text on six prespecified pairs & 11 & 60\\
+\bottomrule
+\end{tabularx}
+\note{L and M truncate existing rankings. They test the reader's information budget. The retrieval engine still performed its larger search. F preserves fixture order.}
+\end{table}
+
+The development run yielded 20/20 on both primary routes. This motivated the two-passage test before held-out execution. We fixed the protocol and test files internally. A failed preflight length check revealed an incorrect ID formula for selecting F. It was corrected before any held-out reader response. The six selected families did not change. No result was used to tune a test request.
+\subsection{Paired estimation}
+We compare paired passes within each family and draw 20,000 samples of 12 whole families with replacement. The percentile range is descriptive because there are few families and they share templates. The 120 instances do not represent independent patients. Controls added after unblinding and tie-order replay are exploratory. No judgments were outsourced to another model.
+
+\section{Results of the paired study}\label{sec:7}
+
+Both methods returned the correct choice and exactly the required citations on 120/120 questions. The paired difference was zero. All pairs were joint successes.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Answer and citation accuracy on the paired test}\label{tab:5}\vspace{4pt}
+\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
+\toprule
+Route & Correct choice & Exact sources & Strict pass & Rate\\\midrule
+Hybrid, five & 120 & 120 & 120/120 & 100\%\\
+Tools, five & 120 & 120 & 120/120 & 100\%\\
+Before checks, five & 120 & 120 & 120/120 & 100\%\\
+Hybrid, two & 114 & 114 & 114/120 & 95\%\\
+Tools, two & 120 & 120 & 120/120 & 100\%\\
+All eligible, subset & 60 & 60 & 60/60 & 100\%\\
+\bottomrule
+\end{tabularx}
+\note{The ungated condition reuses the tool responses. Both five-passage methods passed all 60 items in the full-context subset.}
+\end{table}
+
+\subsection{Ceiling effects}
+There is no variation in the primary paired difference. Every bootstrap resample therefore gives zero. This mathematical consequence of the sample is uninformative about equivalence in future cases. The high scores are consistent with clean, short passages, constrained answers and the presence of decisive evidence in every primary packet. In this setting the reader faced little additional difficulty once retrieval succeeded.
+\subsection{Sensitivity to the passage budget}
+At two passages there were six tool-only successes and 114 joint successes. The difference was 5.0 percentage points. The middle 95\% of family resamples spanned one to twelve additional successes out of 120, or roughly 0.8 to 10.0 points. Only four of twelve families contributed a difference. This small, secondary comparison warrants replication.
+
+No E draft lost credit after checking. No draft cited an unseen source. Consequently the main trial provides no estimate of the gate's benefit on naturally occurring unsupported claims. Section~\ref{sec:11} examines a different question using controlled alterations.
+
+\subsection{Evidence coverage by retrieval depth}\label{sec:8}
+For each question, all-source coverage requires $G_i\subseteq R_i$. Any-hit coverage asks whether even one reference is present. With two required sources the first can succeed only when both fit. There are 72 one-source items and 48 two-source items.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Coverage of the required evidence at three retrieval depths}\label{tab:6}\vspace{4pt}
+\begin{tabularx}{\linewidth}{@{}Yrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{All required, out of 120} & Any, $k=2$ & Recall, $k=2$\\
+\cmidrule(lr){2-4}
+Ranking & $k=1$ & $k=2$ & $k=5$ & Count & Mean\\\midrule
+Lexical & 39 & 83 & 118 & 104 & 77.9\%\\
+Dense & 54 & 120 & 120 & 120 & 100\%\\
+Hybrid & 49 & 114 & 120 & 118 & 96.7\%\\
+Tool route & 58 & 120 & 120 & 120 & 100\%\\
+\bottomrule
+\end{tabularx}
+\note{Any-hit coverage requires at least one relevant document. Recall is the mean of the within-question source fractions.}
+\end{table}
+
+Figure~\ref{fig:depth} shows the number of complete sets as the evidence budget increases. The distance between the curves narrows at five passages.
+\input{depth}
+\subsection{Comparison with dense retrieval}
+The dense ranking reached complete coverage at two without using the structured tool route. Its first two positions sufficed even when fusion demoted an important source. We did not run a separate dense-only reader, so this result concerns the availability of the evidence. It cannot be used to claim an answer score for that condition.
+
+At five, the mean reciprocal rank of the first relevant document was 0.774 for lexical, 0.925 for dense, 0.901 for hybrid and 0.942 for the tool route. The different values coexist with identical complete coverage for three rankings. An earlier relevant result may help reviewers. We did not measure human review time.
+
+\subsection{Analysis of missing follow-ups}\label{sec:9}
+All six strict failures occurred with two hybrid passages. All involved medication use. In each case the reader chose the limited option and cited nothing. Four failures involved a two-source reconstruction and two involved the later use report alone. The necessary record ranked third in five cases and fourth in one.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Location of the missing evidence in the six incomplete answers}\label{tab:7}\vspace{4pt}
+\begin{tabularx}{\linewidth}{@{}lYlrr@{}}
+\toprule
+Case & Necessary fact omitted & Distracting topic & Hybrid rank & Tool rank\\\midrule
+F04 B & Continued use & Ear pressure & 3 & 2\\
+F08 B & Reported stop & Goiter & 3 & 2\\
+F09 A & Reported stop & Itching & 3 & 2\\
+F09 B & Reported stop & Itching & 3 & 2\\
+F11 A & Order date & Shoulder pain & 3 & 1\\
+F11 B & Order date & Shoulder pain & 4 & 1\\
+\bottomrule
+\end{tabularx}
+\note{The ranks refer to the missing fact. All six missing facts ranked second in dense retrieval.}
+\end{table}
+
+\subsection{Abstention and evidence availability}
+The tight hybrid condition answered 90 of 96 answerable questions correctly. It also returned the required scoped refusal with evidence on all 24 intentional gaps. Among its 90 affirmative responses there were no wrong choices. Evaluated only on answered items, it would appear flawless. Evaluated against everything the archive could answer, it missed six opportunities to report a supported fact.
+
+On one-source items it passed 70/72 and on two-source items 44/48. All four other paid test configurations had perfect strict scores on their respective samples. No evidence indicates that widening the window would always work on a larger corpus.
+\subsection{Sensitivity to the paired intervention}
+The tight hybrid choices changed on all 24 intervention pairs and stayed the same on all 36 control pairs. Yet both choices were correct in only 22/24 intervention pairs and 34/36 controls. A changed answer can be a change from ``unknown'' to a correct option. Two stable refusals can both be wrong. The five-passage arms and two-passage tools got both members right on every pair. Behavioral consistency alone would have missed all six errors.
+
+\section{Sensitivity to rank ordering}\label{sec:10}
+In Table~\ref{tab:1} the prescription ranks second lexically and first by vector distance. The itching visit ranks first and third. The stop report ranks fourth and second. Equal-weight fusion gives $0.03252$, $0.03227$ and $0.03175$, respectively. The third score is about $0.00051$ below the second. Reading the score as a probability would be a mistake.
+\subsection{Tie-breaking by document identifier}
+Lexical scores tied somewhere in 111 of 120 rankings. To estimate how much the secondary result depends on arbitrary ordering, we assigned each document a new tie key using a digest of the trial number and its ID. We held every unequal channel score fixed, broke equal scores by this key, recomputed fusion and used the same key for final ties. A document kept its new key across all questions within a trial.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Sensitivity of two-passage coverage to tie-breaking}\label{tab:8}\vspace{4pt}
+\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule
+Two-passage hybrid coverage across 1,000 replays & Count & Share\\\midrule
+Always complete & 101 & 84.2\%\\
+Sometimes complete & 17 & 14.2\%\\
+Never complete & 2 & 1.7\%\\\bottomrule
+\end{tabularx}
+\note{Each row counts question instances. Percentages are rounded. All 1,000 trials reuse the same scores and the same 120 questions. No language model was called.}
+\end{table}
+
+Across trials the minimum was 109 complete packets, the median 114, the mean 114.169 and the maximum 118. These are sensitivity measurements, not uncertainty intervals or 1,000 independent replications. They do not describe a replay of the structured route.
+\subsection{Fusion parameters}
+Holding the original order of ties and the fusion constant of 60, dense weights of 0.5, 0.9, 1, 1.1 and 2 yielded 104, 112, 114, 116 and 118 complete packets. Changing the constant alone to 1 gave 107, while 10, 30 and 100 each gave 114. These checks were chosen after seeing the results. They do not justify picking the best weight for future records.
+
+As a diagnostic, varying the ordering of tied records can identify queries that merit a wider review window.
+
+\section{Verification of structured claims}\label{sec:11}
+After scoring the reader trial we generated structured variants of each dated claim and resubmitted them to the real review tool on the isolated test histories. In each run the expected fact came from a curated source. We altered one requested property or binding at a time. The check used local originals and the same permissions as the main experiment.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Verification results for original and altered structured claims}\label{tab:9}\vspace{4pt}
+\begin{tabularx}{\linewidth}{@{}Yrrr@{}}
+\toprule
+Proposal & Submitted & Verified & Withheld\\\midrule
+Original dated claim & 240 & 240 & 0\\
+Day shifted back one day & 240 & 0 & 240\\
+Wrong clinical date role & 240 & 0 & 240\\
+Incompatible status label & 240 & 0 & 240\\
+Citation from a different concept & 240 & 0 & 240\\
+Old event described as current & 240 & 0 & 240\\
+Changed unit & 44 & 0 & 44\\
+Changed value & 44 & 0 & 44\\
+Other person's record & 24 & 0 & 24\\
+Invented date for undated note & 24 & 0 & 24\\
+\bottomrule
+\end{tabularx}
+\note{These 1,576 proposals share 24 histories and many of the same rows. The 44 numerical controls in each relevant category reflect the number of populated measurements.}
+\end{table}
+
+\subsection{Scope of the verification procedure}
+The checker rejected all 1,336 challenges in this suite. It compared dates, roles, status or values against the reviewed record and checked source availability. The other-person requests were already outside the grant list. This measures enforcement after curation. It does not estimate the accuracy of deciding which patient owns a new document.
+
+A correct source can support a wrong conclusion. In Table~\ref{tab:1} the February and June records are both valid. A reader could cite both but select ``reported ongoing use.'' The citation eligibility check alone would still admit those sources. The independent choice rubric catches that error here. An open-ended assistant must separately check that every consequential sentence follows from the verified evidence.
+
+A verified citation binds a specific claim to a reviewed record. It cannot certify a diagnosis, a causal explanation or present-day status beyond that claim.
+
+\section{Computational cost}\label{sec:12}
+Both primary readers saw exactly 600 passages across 120 questions. Although the final packet sizes match, acquiring those packets involved different amounts of work. Hybrid timing includes sequential lexical search, query encoding, vector lookup and fusion. Tool timing includes context grouping, fallback and every evidence drill-down, including results outside the final packet.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Local retrieval time for the paired study}\label{tab:10}\vspace{4pt}
+\begin{tabularx}{\linewidth}{@{}Yrrr@{}}
+\toprule
+Local step & Median (ms) & 95th percentile (ms) & Total (s)\\\midrule
+Lexical & 1.34 & 4.45 & 0.21\\
+Dense & 11.90 & 18.22 & 1.49\\
+Hybrid, combined & 13.62 & 21.46 & 1.71\\
+Tool route & 647.54 & 1,051.88 & 81.01\\
+\bottomrule
+\end{tabularx}
+\note{Each row covers 120 questions. Combined hybrid time includes both lexical and dense retrieval. Methods ran in a fixed order.}
+\end{table}
+
+There were 120 context requests, 38 fallback investigations and 651 evidence lookups. The total of 929 calls includes setup, 48 claim checks and 24 deliberate quarantine challenges. Database preparation took 9.34 seconds across 24 histories, server initialization and discovery including control calls took 42.09, and checking eligible claims took 2.39. These steps are outside the question timings.
+\subsection{Reader token use and latency}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Token counts, latency and estimated cost by condition}\label{tab:11}\vspace{4pt}
+\begin{tabularx}{\linewidth}{@{}Yrrrrr@{}}
+\toprule
+Route & Calls & Input & Output & Median (s) & USD\\\midrule
+Hybrid, five & 120 & 58,470 & 3,592 & 2.22 & 0.1529\\
+Tools, five & 120 & 58,158 & 3,592 & 2.20 & 0.1522\\
+Hybrid, two & 120 & 42,559 & 3,497 & 2.22 & 0.1201\\
+Tools, two & 120 & 42,536 & 3,592 & 2.24 & 0.1210\\
+All eligible & 60 & 44,792 & 1,817 & 2.27 & 0.1078\\
+\bottomrule
+\end{tabularx}
+\note{Input and output tokens cost \$2 and \$10 per million, respectively \cite{prices}. No cache reads or writes were billed.}
+\end{table}
+
+The test reader cost \$0.653930. Including 40 development calls and a storage check brings the estimate to \$0.705214. It excludes local compute, development tools, review labor, storage and OCR. These costs for short, constrained outputs do not predict the cost of a clinical narrative.
+
+\section{Exploratory analyses}\label{sec:13}
+\subsection{An exact-label baseline}
+A separate AI reviewer identified a shortcut in the synthetic task design. Each question literally names a curated concept, and exactly two eligible documents in that history share the matching label. We selected every approved document whose case-folded concept occurred as a substring of the question. The rule does not read the answer options, dates, passage text or scores.
+
+This selected exactly two documents for all 120 test instances and all 20 development instances. In every case the set contained all the required evidence. On 118/120 test instances it was identical to the first two documents from the tool route, ignoring order. This is a retrieval result. No new reader was invoked.
+
+Every one of the 168 required source placements in the five-passage tool packets came from the initial grouped context. The 38 fallback investigations contributed 98 visible slots but supplied no required source. All designed gaps had a single required citation. Applying the same dated gate to every reader arm would leave all strict totals unchanged.
+\subsection{A retrospective expansion policy}
+A second replay starts with each saved two-passage hybrid response. If it cites nothing, we substitute the independently recorded five-passage response to the same question. This trigger can be evaluated without the key. It identified the six misses while leaving the 24 correctly cited gaps alone. The replay passed all 120 items.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Retrospective cost of expanding a two-passage search}\label{tab:12}\vspace{4pt}
+\begin{tabularx}{\linewidth}{@{}Yrrr@{}}
+\toprule
+Policy using saved responses & Calls & Passages & USD\\\midrule
+Always request five passages & 120 & 600 & 0.152860\\
+Widen on every unknown choice & 150 & 390 & 0.157210\\
+Widen on an empty citation list & 126 & 270 & 0.127928\\\bottomrule
+\end{tabularx}
+\note{Both calls count on a retry. These are alternatives computed from existing rows. No additional spend occurred.}
+\end{table}
+
+The empty-list rule reduced recorded token cost by 16.3\% compared with always requesting five. Summed service time increased from 278.0 to 284.5 seconds. The rule was selected after inspecting these outcomes and the reader was instructed to leave citations empty when essential evidence was missing. An incomplete answer with a plausible citation would evade it. Prospective evaluation is still needed.
+
+\section{Retrieval across repeated visits}\label{sec:14}
+The label shortcut motivated a separate test after the main analysis. A new AI author saw the interface scripts and design requirements without the original cases, key or results. We froze eight further fictional histories, each with 18 eligible dated passages, an undated note and an excluded document. Five questions per history cover similar visits, paraphrases and events surrounding a reference point. The author specified the key. No second annotator adjudicated it.
+
+The same four methods ranked the new records. No language model answered these questions. Sixteen requests require one source, nine require two and fifteen require three. We therefore focus on a five-passage budget.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Evidence coverage on the first repeated-visit challenge}\label{tab:13}\vspace{4pt}
+\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
+\toprule
+Method & Any hit & Complete & Mean recall & Anchor tasks\\\midrule
+Lexical & 34/40 & 22/40 & 71.3\% & 1/8\\
+Dense & 40/40 & 26/40 & 84.6\% & 0/8\\
+Hybrid & 39/40 & 28/40 & 86.7\% & 2/8\\
+Tool route & 38/40 & 22/40 & 75.0\% & 1/8\\
+\bottomrule
+\end{tabularx}
+\note{Anchor tasks ask about an event and observations relative to it. A partial match counts as an any-hit success. The unbounded literal-label rule recovered complete support on only 13/40 questions.}
+\end{table}
+
+\subsection{Events surrounding a reference date}
+One question asked when indoor cycling began and which two unaided right-knee measurements surrounded that date. The key required January 23, February 6 and February 13. The exercise note established the middle date. The February 11 measurement involved assistance. Neither hybrid nor the tool route surfaced the complete set in its first five.
+
+Simply pooling the two lists covered 29/40 with 6.425 distinct passages on average. A subsequent exhaustive check instead paged through all eight approved timelines. Across 32 calls it enumerated 152 rows, then reopened each excerpt with a separate tool call. Every required source was present. This demonstrates access and costs more than a bounded lookup. It does not establish that an assistant would select or interpret those rows correctly.
+
+The five-passage tie did not persist on the new task. For questions about a sequence, enumerate the events and verify the relevant conditions before drawing a conclusion.
+\section{Revised retrieval and enumeration}\label{sec:15}
+The repeated-visit challenge exposed a distinction between good topic selection and good event selection. ``Walking aids'' can name the right topic and still miss two visits just before a change. We kept the original software and recorded predictions as a baseline. A second edition adds four read-only tools that let an assistant choose how much of a timeline to inspect.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Additional read-only operations in the revised system}\label{tab:14}\vspace{4pt}
+\begin{tabularx}{\linewidth}{@{}p{38mm}YY@{}}
+\toprule
+Operation & What it returns & What it cannot establish\\\midrule
+History map & Reviewed labels, counts, first and last clinical days, units and uncertain dates. & Whether two findings are independent events.\\
+Evidence set & Ranked passages, selected modes, a page cursor and explicit omissions. & Completeness of the first page for a particular question.\\
+Record series & Every matching approved row across pages, with date, unit, status and literal filters. & Whether different terms are synonymous or negated.\\
+Event neighbors & Nearest qualifying days around a confirmed anchor, with ties and same-day entries. & Within-day ordering or a causal link to the anchor.\\
+\bottomrule
+\end{tabularx}
+\note{New operations in the 29-tool candidate. The original 25-tool experiment remains unchanged. The operator can record a separate report date to distinguish occurrence from availability.}
+\end{table}
+
+\subsection{Ranking with multiple query fragments}
+The revised search (R) combines similarity to date-enriched local BGE passages with weighted word overlap, a label-match bonus and calendar hints. Each record contributes only its approved excerpt and selected metadata. For a compound prompt, the first candidate from each of up to four text fragments can enter before the remaining ranked list. This reserves space for different aspects of the question. A fragment need not represent a clinically distinct subject.
+
+An optional route (X) adds a local BGE cross-encoder \cite{reranker}. It scores the question and each of at most 24 shortlisted passages jointly. It blends normalized scores with the initial ranking before the same fragment selection. The previous eight-profile collection informed development, so score changes on it are descriptive. At five passages, R covered 31/40 and X covered 32/40, against 22/40 for the original grouped route.
+
+\section{Evaluation on a new cohort}\label{sec:16}
+A separate AI author received the task specification without access to the earlier cases or results. It wrote twelve fictional profiles with 348 short records spanning 2010--2025, including one excluded third-party record and one eligible undated fragment per profile. Five questions per profile required 145 source placements. We fixed the questions, key, ranking code and comparison plan before running this test. The key remained outside the retrieval directory.
+
+The author specified dated records only. In practice all six routes searched 336 approved passages, including 12 undated distractors. Only the 324 dated records could earn credit. The first four methods reused the earlier protocol. The revised MCP routes R and X also had reviewed labels and date roles. We scored complete support in the first five results. There was no answering model in this ranking test.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Five-passage retrieval on the new 60-question test}\label{tab:15}\vspace{4pt}
+\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
+\toprule
+Retrieval method & Any hit & Complete & Mean recall & Before/after\\\midrule
+Lexical (A) & 54 & 31 & 75.0\% & 3/12\\
+Dense (B) & 60 & 47 & 91.0\% & 9/12\\
+Hybrid (C) & 59 & 42 & 87.4\% & 8/12\\
+Original tools (E) & 57 & 27 & 71.5\% & 1/12\\
+Revised tools (R) & 60 & 46 & 91.8\% & 8/12\\
+With reranking (X) & 60 & 45 & 90.8\% & 10/12\\
+\bottomrule
+\end{tabularx}
+\note{The first two numerical columns are out of 60. The last column covers a subset of twelve questions.}
+\end{table}
+
+\subsection{Paired differences}
+The prespecified R versus C contrast was four additional complete packets. R alone succeeded on seven questions and C alone on three. The 95\% family-resampling range was $-2$ to $+10$ questions out of 60. The data are compatible with either direction. Relative to E, R added 19 complete sets with a range of $+9$ to $+29$. Neither comparison separates the effect of metadata from the ranking procedure.
+
+Figure~\ref{fig:paired} shows the paired changes in complete retrieval. Dense retrieval produced one more complete packet than R. The two agreed on 41 complete and eight incomplete cases. Dense alone covered six and R alone covered five. Choosing a more complicated method based only on mean recall would hide these reversals.
+
+\input{paired}
+\subsection{Error distribution by task}\label{sec:17}
+
+R found at least one required document on every question. It found the complete set on all 16 single-source requests, ten of thirteen two-source requests, sixteen of twenty-one three-source requests and only four of ten four-source requests. The last category leaves just one free slot in a five-passage packet.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Complete evidence sets by question type}\label{tab:16}\vspace{4pt}
+\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
+\toprule
+Question type & Hybrid & Original tools & Revised & Reranked\\\midrule
+Direct lookup & 12 & 12 & 12 & 12\\
+Multiple topics & 10 & 4 & 10 & 11\\
+Paraphrase & 6 & 4 & 10 & 7\\
+Before and after & 8 & 1 & 8 & 10\\
+Filtered series & 6 & 6 & 6 & 5\\
+\bottomrule
+\end{tabularx}
+\note{Complete source sets out of twelve in each category. The ranking revision left the filtered-series total unchanged. Equal totals need not imply the same mistakes.}
+\end{table}
+
+\subsection{Cost of cross-encoder reranking}
+The cross-encoder recovered six previously incomplete packets but lost seven that R had covered. The paired difference was $-1$ with a resampling range of $-8$ to $+6$. Its median measured request took 1.845 seconds compared with 0.094 seconds for R. The 95th percentiles were 3.653 and 0.490 seconds, respectively.
+
+R ran first, including passage encoding on a cold profile. X could reuse these local passage vectors. Timings exclude server and model startup. The two runs shared a laptop with other work, and prior route timing includes additional source calls. Treat these figures as measurements of the implemented requests, not controlled hardware benchmarks. The preset decision required two additional complete sets and a median below two seconds. X met only the time condition. It remains experimental.
+
+None of the six five-passage routes recovered both visits documenting a move from soprano to alto and back. The supporting notes were almost three years apart. A broader source review was needed.
+
+\section{Exploratory reader study}\label{sec:18}
+We next asked four fresh GPT-6.3 Astra coding assistants at high reasoning effort to select the smallest set of sources supporting each answer. They received three profiles each, with all five questions available together for each profile. A local broker connected each reader to its assigned fictional histories by SDK stdio. The answer key and ranking outcomes were outside the permitted workspace.
+
+The first reader handled 15 questions. We extended the trial to the remaining 45 after seeing that pilot. The task instructions demonstrated how to inspect the record-series schema. The readers could choose their calls, with a suggested ceiling of 25 per profile. This exploratory exercise permitted broad access within a profile. The fixed retrieval comparison supplied five passages per question.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Source selection by four readers with access to record series}\label{tab:17}\vspace{4pt}
+\begin{tabularx}{\linewidth}{@{}Yr@{}}
+\toprule
+Quantity verified against local call traces & Observed\\\midrule
+History map calls & 12\\
+Record series calls & 22\\
+Distinct eligible excerpts returned & 328/336\\
+Distinct excerpts cited & 137\\
+Required citation placements across questions & 145\\
+Exact matches to the author's reference ID sets & 60/60\\
+\bottomrule
+\end{tabularx}
+\note{Counts exclude discovery shortcuts. Every selected ID occurred in the returned evidence for that profile. The combined selected sets were checked against the source key. No prose quality score was assigned.}
+\end{table}
+
+\subsection{Effect of information access}
+All four readers used the map and series tools, sharing evidence across five prompts. R used 300 slots but only 226 distinct IDs. Pooling its five packets per profile would have made 51/60 reference sets available. We cannot infer attention or compare total compute across these designs. ID scoring ignores dates, units and reasoning. Two reviews can bracket an intervention even if their reporting periods overlap. Their counts cannot establish an effect.
+
+The contrast suggests an interface design principle. For sequence questions, let an assistant see the available concepts, the matching-event count and a way to enumerate the series. Measure how much it actually read. A compact ranked answer can be useful for orientation, but completeness requires a separate check.
+\section{Discussion}\label{sec:19}
+\subsection{Implications for retrieval design}
+A medication-history question often needs an order and a distinct record of later use. A dated laboratory comparison needs two compatible collection events. An assistant can explicitly check whether both roles appear in its packet. A missing role is a reason to widen the search, look up dates directly or ask a reviewer. It is a poor basis for asserting that an event never happened.
+
+These observations motivate a prospective test of adaptive retrieval. Start with a small packet, then expand when required roles are absent, a near tie sits at the cutoff, or the result depends on a single undated entry. The paid experiment measured fixed packet sizes only. A prospective test should measure when expansion is triggered, how often it recovers missing evidence, and how much additional review it creates.
+\subsection{Limitations}
+\textbf{Short records.} The original histories have only eleven eligible passages each. Even the new test has at most 37. Full context is a viable alternative at this scale. A time series with hundreds of pages, repeated tables and conflicting dates would present a different task.
+
+\textbf{Curated fields.} The tool route can use known concepts, date roles and status. Approval labels in the fixture simulate a reviewed layer. The experiment gives no estimate of how often a human or OCR system supplies the wrong field, or of the labor needed to correct it.
+
+\textbf{Structured choices.} The paid reader always had the correct option available. A constrained reader can exploit shared phrasing and answer format. Requiring source IDs reduces the scope for guessing but does not remove template effects. One run per question cannot measure stochastic variability.
+
+\textbf{Shared design.} The same project designed and evaluated the fixtures. Automated checks rederive selected judgments and verify outputs, but there was no independent clinician panel, no external benchmark run and no patient-level assessment.
+\section{Conclusion}
+A cautious answer can arise from an omitted document. The original route worked on a simple task and trailed hybrid search on repeated visits. The revision narrowed the gap to dense search on the new test. No ranking method recovered complete five-passage support consistently across both tasks. The practical response is to measure missing evidence and make a wider review possible. Appendix~\ref{sec:supplement} provides an executable example.
+
+\section{Reproducibility and disclosures}\label{sec:20}
+
+From the release root, use Python 3.12. These commands read only synthetic files. They do not need a model account, network connection, PostgreSQL or a running server.
+\begin{quote}\ttfamily\small
+python -B evaluation/check.py\\
+python -B evaluation/analyze.py\\
+python -B evaluation/replay.py
+\end{quote}
+The first program rebuilds input packets, checks their digests and independently tallies primary counts and costs. The second reports question-level metrics, resampling intervals and resource summaries. The third reranks saved scores. Run \ol{python -B evaluation/next\_score.py} to check the new tests and reader selections. The data directory contains the selected choices, citation IDs, context IDs, per-request usage, timings and control dispositions. Raw provider envelopes and credentials are excluded.
+\subsection{Computational environment}
+The companion instructions specify a fresh PostgreSQL 16 cluster on a private Unix socket, pgvector, CPU encoder hashes, database roles and the Python SDK. The measured run used Python 3.12.3 on Ubuntu under WSL, PostgreSQL 16.15 and pgvector 0.6.0. Only the later X condition used a cross-encoder. The protocol fixed the question split and prompt before the first held-out request. The sample-construction amendment is retained separately.
+
+Regenerating the tool rankings requires the local model files and database. Regenerating reader answers would require new paid calls, the declared model and a separate data-retention decision. The returned model label did not identify an immutable model-weight snapshot. The recorded responses are the basis for the reported measurements. New model calls may differ.
+\subsection{Data availability and disclosures}
+Kaustav Shinghal directed the project and specified its goals and constraints. AI assistance was used extensively for implementation, experimental design, synthetic cases, analysis and manuscript preparation. GPT-6.2 Sol answered the original choice tasks and GPT-6.3 Astra selected sources in the exploratory trial. Deterministic rules scored the recorded outputs.
+
+All examples and evaluation records were invented for this work. No patient data or clinical case histories are included in the benchmark. The software organizes evidence for review. Clinical interpretation and care decisions require qualified human judgment.
+
+\input{technical}
+\clearpage
+\begingroup
+\small\raggedright
+\setlength{\parskip}{1pt}
+\input{references.tex}
+\endgroup
+\end{document}

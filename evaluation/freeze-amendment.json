@@ -1,0 +1,7 @@
+{
+  "utc": "2026-12-29T13:27:00.603711+00:00",
+  "change": "Corrected case ID hashing for the predeclared full-context subset before the first held-out response. The initial length assertion stopped job construction. No alteration of questions, conditions, sample or ranking.",
+  "reader.py": "8ba4d780e3cf70171e99217f68560398fae9ba70b76e92ae8bc2a1a81dccb505",
+  "manifest_doc_after_study": "1c64c6e2bb754d3e4783c0ab5fc3e7740305a5b3c244c4a94d535ab5a495a400",
+  "doc_change": "Corrected two package documentation pointers only after study. Experiment code unchanged."
+}

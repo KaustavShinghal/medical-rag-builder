@@ -1,0 +1,30 @@
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=1.72cm,y=.040cm,font=\small]
+\foreach \v in {0,30,60,90,120}{
+ \draw[black!18] (0,\v)--(4.6,\v);
+ \node[left] at (0,\v) {\v};
+}
+\draw[semithick] (0,124)--(0,0)--(4.6,0);
+\foreach \x/\d in {.5/1,1.5/2,4.5/5}{\node[below] at (\x,0) {\d};}
+\node[rotate=90] at (-.72,60) {Complete sets (out of 120)};
+\node at (2.35,-19) {Passages retained};
+\draw[black!65,thick,dashed] (.5,39)--(1.5,83)--(4.5,118);
+\foreach \x/\y in {.5/39,1.5/83,4.5/118}{\draw[fill=white] (\x,\y) circle (2.4pt);}
+\draw[black!80,thick,densely dotted] (.5,49)--(1.5,114)--(4.5,120);
+\foreach \x/\y in {.5/49,1.5/114,4.5/120}{\node at (\x,\y) {$\times$};}
+\draw[black!50,line width=1.15pt] (.5,54)--(1.5,120)--(4.5,120);
+\draw[black,semithick] (.5,58)--(1.5,120)--(4.5,120);
+\foreach \x/\y in {.5/58,1.5/120,4.5/120}{\fill (\x,\y) circle (1.6pt);}
+\draw[black,semithick] (5,101)--(5.65,101);
+\node[anchor=west] at (5.75,101){Tool route};
+\draw[black!50,line width=1.15pt] (5,83)--(5.65,83);
+\node[anchor=west] at (5.75,83){Dense};
+\draw[black!80,thick,densely dotted] (5,65)--(5.65,65);
+\node[anchor=west] at (5.75,65){Hybrid};
+\draw[black!65,thick,dashed] (5,47)--(5.65,47);
+\node[anchor=west] at (5.75,47){Lexical};
+\end{tikzpicture}
+\caption{Evidence coverage at three measured depths. Lines connect observed points. Dense and tool rankings coincide at two and five. At two passages hybrid retrieval lost six complete sets and lexical retrieval lost 35 compared with five passages.}
+\label{fig:depth}
+\end{figure}

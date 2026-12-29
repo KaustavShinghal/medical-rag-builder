@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "Cite this software and the accompanying synthetic evaluation when using them."
+title: "Medical RAG Builder"
+type: software
+version: "0.2.0rc1"
+authors:
+  - family-names: Shinghal
+    given-names: Kaustav
+license: Apache-2.0
+repository-code: "https://github.com/KaustavShinghal/medical-rag-builder"
+url: "https://kaustavshinghal.github.io/medical-rag-builder/"
+preferred-citation:
+  type: report
+  title: "Building a Source-Linked AI Memory System for Longitudinal Medical Records"
+  authors:
+    - family-names: Shinghal
+      given-names: Kaustav
+  year: 2026
+  license: CC-BY-4.0
+  url: "https://kaustavshinghal.github.io/medical-rag-builder/research/paper.pdf"
+  notes: "Research manuscript. Synthetic evaluation."

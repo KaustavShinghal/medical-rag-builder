@@ -1,0 +1,21 @@
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=.22cm,y=1cm,font=\small]
+\draw[black!60,dashed] (0,0)--(0,2.95);
+\foreach \lab/\y/\lo/\mid/\hi/\stat in {
+{Revised vs.\ hybrid}/2.46/-2/4/10/{$+4\;[-2,10]$},
+{Revised vs.\ original tools}/1.54/9/19/29/{$+19\;[9,29]$},
+{Reranked vs.\ revised}/.62/-8/-1/6/{$-1\;[-8,6]$}}{
+\node[anchor=east] at (-10.6,\y) {\lab};
+\draw[thick] (\lo,\y)--(\hi,\y);
+\draw (\lo,\y)++(0,-.09)--++(0,.18);
+\draw (\hi,\y)++(0,-.09)--++(0,.18);
+\fill (\mid,\y) circle(2pt);
+\node[anchor=west] at (30.7,\y) {\stat};}
+\draw (-10,0)--(30,0);
+\foreach \tick in {-10,0,10,20,30}{\draw (\tick,0)--++(0,-.08) node[below]{\tick};}
+\node at (10,-.8) {Difference in complete sets (out of 60)};
+\end{tikzpicture}
+\caption{Paired differences in the new test. Positive values favor the first method named. Whiskers show descriptive 95\% percentile intervals from 20,000 resamples of whole profiles.}
+\label{fig:paired}
+\end{figure}

@@ -1,0 +1,28 @@
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,
+block/.style={draw=black!78,rounded corners=1.3pt,align=center,text width=2.72cm,minimum height=11mm,inner sep=3pt},
+pathway/.style={-{Stealth[length=1.8mm]},semithick},title/.style={font=\small\bfseries}]
+\draw[gray,dashed] (-.15,.65) -- (-.15,-3.55);
+\node[title] at (-3.95,.48) {Operator review};
+\node[title] at (3.65,.48) {Read-only investigation};
+\node[block] (original) at (-5.76,-.5) {Original document\\and page digest};
+\node[block] (text) at (-2,-.5) {Versioned text\\and exact span};
+\node[block,fill=black!6] (review) at (-2,-2.55) {Subject, date role\\and field review};
+\node[block] (hold) at (-5.76,-2.55) {Unresolved item\\held for review};
+\node[block,fill=black!6] (view) at (1.75,-2.55) {Release-bound\\approved view};
+\node[block] (tools) at (1.75,-.5) {Ranked search or\\series enumeration};
+\node[block] (propose) at (5.68,-.5) {Candidate claim\\and citations};
+\node[block,fill=black!6] (gate) at (5.68,-2.55) {Verify or withhold\\the dated claim};
+\draw[pathway] (original)--(text);
+\draw[pathway] (text)--(review);
+\draw[pathway] (review)--node[above,font=\scriptsize]{hold}(hold);
+\draw[pathway] (review)--(view);
+\draw[pathway] (view)--(tools);
+\draw[pathway] (tools)--(propose);
+\draw[pathway] (propose)--(gate);
+\draw[pathway] (view)--node[above,font=\scriptsize]{check}(gate);
+\end{tikzpicture}
+\caption{Evidence flow in Medical RAG Builder. The operator reviews source attribution and field meaning. Read access is scoped to specific revisions. The final check tests a structured proposal against its original evidence and date.}
+\label{fig:system}
+\end{figure}
