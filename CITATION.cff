@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "Cite this software and the accompanying synthetic evaluation when using them."
 title: "Medical RAG Builder"
 type: software
-version: "0.2.0rc1"
+version: "0.2.0"
 authors:
   - family-names: Shinghal
     given-names: Kaustav

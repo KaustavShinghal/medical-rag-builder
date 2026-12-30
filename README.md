@@ -14,10 +14,10 @@ Read the [searchable setup guide](https://kaustavshinghal.github.io/medical-rag-
 
 ## First five minutes
 
-Use Python 3.12. [Download and extract the project](https://github.com/KaustavShinghal/medical-rag-builder/archive/refs/heads/main.zip), then open a terminal in its root with a fresh virtual environment active. The commands keep the existing `medical-memory` name. On Windows substitute an unused absolute local profile path.
+Use a fresh Python 3.12 virtual environment. Choose a new, private folder for the fictional demo. Substitute an absolute Windows path on Windows.
 
 ```sh
-python -m pip install .
+python -m pip install medical-rag-builder==0.2.0
 medical-memory doctor
 medical-memory --profile /absolute/private/demo demo
 medical-memory --profile /absolute/private/demo board
@@ -25,6 +25,8 @@ medical-memory --profile /absolute/private/demo query "sample marker"
 ```
 
 The result cites page 1 of the April 10 fictional source and 42 fictional units. The repeat and unreviewed interpretation are withheld. The HTML board contains held information and is a private operator snapshot. Never post it in an issue.
+
+To work from source, [download the release](https://github.com/KaustavShinghal/medical-rag-builder/releases/tag/v0.2.0), extract it and run `python -m pip install .` at its root. [PyPI package](https://pypi.org/project/medical-rag-builder/).
 
 ## Bring your own records
 

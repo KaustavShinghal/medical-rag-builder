@@ -4,12 +4,12 @@ build-backend = "hatchling.build"
 
 [project]
 name = "medical-rag-builder"
-version = "0.2.0rc1"
+version = "0.2.0"
 description = "Review local records and investigate dated evidence through read-only tools"
 requires-python = ">=3.12,<3.13"
 authors = [{name = "Kaustav Shinghal"}]
 license = "Apache-2.0"
-readme = "README.md"
+readme = "PYPI.md"
 dependencies = []
 
 [project.urls]
@@ -35,7 +35,7 @@ test = ["pytest==9.2.0"]
 packages = ["medrag"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/medrag", "/tests", "/setup", "/examples", "/docs", "/*.md", "/LICENSE", "/pyproject.toml", "/CITATION.cff", "/deployment", "/evaluation", "/research/*.tex", "/research/*.md", "/research/*.pdf", "/website"]
+include = ["/medrag", "/tests", "/setup", "/examples", "/docs", "/LICENSE", "/pyproject.toml", "/PYPI.md", "/README.md", "/PRIVACY.md", "/START_HERE.md", "/SECURITY.md", "/deployment"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
