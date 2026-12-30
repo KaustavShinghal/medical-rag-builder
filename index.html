@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-kRhy6aJ7pwMwtxQm/86IDO+GtyiRtRZJQoS+HS/pYiY='; script-src 'sha256-ZmHFoZPB1Dzn5SrPgWUwvAnurZW0Nl5Hz0tw6vfaKfM='; img-src data:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-kRhy6aJ7pwMwtxQm/86IDO+GtyiRtRZJQoS+HS/pYiY='; script-src 'sha256-u8+4eV30JQPY6XUPdGlzjuEsq8L75FBGSHCYBXPAevI='; img-src data:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Medical RAG Builder · Local AI tools for medical records</title><meta name="description" content="Organize your medical reports locally, check dates against source pages and explore a fictional timeline. Try the demo without an account.">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNiAzNiIgYXJpYS1oaWRkZW49InRydWUiPjxwYXRoIGQ9Ik0zIDZhMyAzIDAgMCAxIDMtM2g5bDQgNWgxMmEzIDMgMCAwIDEgMyAzdjE4YTQgNCAwIDAgMS00IDRINmE0IDQgMCAwIDEtNC00WiIgZmlsbD0iIzcyZDhhYiIvPjxwYXRoIGQ9Ik0yIDEyaDMydjE3YTQgNCAwIDAgMS00IDRINmE0IDQgMCAwIDEtNC00WiIgZmlsbD0iIzAwODk1YiIvPjxwYXRoIGQ9Ik0xNiAxNWg0djVoNXY0aC01djVoLTR2LTVoLTV2LTRoNVoiIGZpbGw9IndoaXRlIi8+PC9zdmc+">
 <style>@font-face {
@@ -236,13 +236,14 @@ fieldset{border:none;display:grid;grid-template-columns:1fr auto;align-items:cen
 
 <section class="wrap section split install" id="start">
 <div class="explain"><h2>Start with two<br>fictional records.</h2>
-<p><a href="https://github.com/KaustavShinghal/medical-rag-builder/archive/refs/heads/main.zip" rel="noreferrer">Download the project</a>, extract it and open its folder in a terminal with Python 3.12. Try the sample without a database or API key. You can also give the setup prompt to a coding assistant.</p>
+<p><a href="https://github.com/KaustavShinghal/medical-rag-builder/archive/refs/heads/main.zip" rel="noreferrer">Download the project</a>, extract it and open its folder in a terminal with Python 3.12. Install from <a href="https://pypi.org/project/medical-rag-builder/0.2.0/">PyPI</a> and try the sample without a database or API key. You can also give the setup prompt to a coding assistant.</p>
 <a class="inline" href="docs.html#start">Open the setup guide <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div>
 <div class="commands"><div class="switch" role="group" aria-label="Installation"><button data-os="win" aria-pressed="true">Windows</button><button data-os="posix" aria-pressed="false">macOS / Linux</button><button data-os="ai" aria-pressed="false">Ask an AI</button></div>
 <pre id="cmd"></pre><button id="copy" class="btn alt">Copy commands</button><span id="copied" role="status"></span></div>
 </section>
 
 <section class="wrap section split faq"><h2>Common questions</h2><div>
+<details><summary>How do I cite this work?</summary><p>Kaustav Shinghal (2026). Building a Source-Linked AI Memory System for Longitudinal Medical Records. Preprint. Cite the material you used.</p><p><a href="https://doi.org/10.5281/zenodo.25782052">Paper DOI</a> · <a href="https://doi.org/10.5281/zenodo.25782046">Software DOI</a> · <a href="https://doi.org/10.5281/zenodo.25782044">Dataset DOI</a></p></details>
 <details><summary>What does RAG mean?</summary><p>RAG stands for retrieval-augmented generation. An assistant looks up evidence before writing an answer. For example, a prescription shows what was ordered. A later visit may show whether the medicine was taken. You can check both sources yourself.</p></details>
 <details><summary>Can it read scanned or handwritten pages?</summary><p>The optional OCR tool reads images and PDF pages locally. It can misread dates, units and handwriting. Check the original and correct uncertain text before approving a finding.</p><a href="docs.html#ocr">Offline OCR guide</a></details>
 <details><summary>Does this require a cloud service?</summary><p>The demo runs offline once installed. Local analysis tools use PostgreSQL and a compatible assistant. Hosting and external AI connections are separate decisions.</p><a href="docs.html#client">Client setup</a></details>
@@ -293,10 +294,10 @@ function render(){
 }
 function install(platform){
   const work=platform==="win"?String.raw`py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install .
-.\.venv\Scripts\medical-memory.exe --profile "$HOME\mmb-demo" demo
-.\.venv\Scripts\medical-memory.exe --profile "$HOME\mmb-demo" board`:`python3.12 -m venv .venv
-.venv/bin/python -m pip install .
+.\.venv\Scripts\python.exe -m pip install medical-rag-builder==0.2.0
+.\.venv\Scripts\python.exe -m medrag.builder --profile "$HOME\mmb-demo" demo
+.\.venv\Scripts\python.exe -m medrag.builder --profile "$HOME\mmb-demo" board`:`python3.12 -m venv .venv
+.venv/bin/python -m pip install medical-rag-builder==0.2.0
 .venv/bin/medical-memory --profile "$HOME/mmb-demo" demo
 .venv/bin/medical-memory --profile "$HOME/mmb-demo" board`;
   get("cmd").textContent=platform==="ai"?"Read START_HERE.md and PRIVACY.md in the project folder. Set up a new isolated Python 3.12 environment and run only the fictional demo and review board. Show me which source supports the value, why the September comparison is held and where the files went. Ask before touching any personal records, connecting an AI client or sending data outside this computer.":work;
