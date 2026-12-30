@@ -12,6 +12,10 @@ Medical RAG Builder helps a person and a trusted reviewer organize medical recor
 
 Read the [searchable setup guide](https://kaustavshinghal.github.io/medical-rag-builder/docs.html) or [research paper](research/paper.pdf). The paper includes a worked example and a technical appendix.
 
+## Cite this work
+
+[Preprint](https://doi.org/10.5281/zenodo.25782052) · [Software 0.2.0](https://doi.org/10.5281/zenodo.25782046) · [Synthetic dataset and results](https://doi.org/10.5281/zenodo.25782044)
+
 ## First five minutes
 
 Use a fresh Python 3.12 virtual environment. Choose a new, private folder for the fictional demo. Substitute an absolute Windows path on Windows.
@@ -25,6 +29,8 @@ medical-memory --profile /absolute/private/demo query "sample marker"
 ```
 
 The result cites page 1 of the April 10 fictional source and 42 fictional units. The repeat and unreviewed interpretation are withheld. The HTML board contains held information and is a private operator snapshot. Never post it in an issue.
+
+If Windows blocks the generated command launcher, use `python -m medrag.builder` in place of `medical-memory` in the activated environment. Leave application protection enabled.
 
 To work from source, [download the release](https://github.com/KaustavShinghal/medical-rag-builder/releases/tag/v0.2.0), extract it and run `python -m pip install .` at its root. [PyPI package](https://pypi.org/project/medical-rag-builder/).
 

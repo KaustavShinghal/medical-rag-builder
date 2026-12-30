@@ -7,6 +7,7 @@ authors:
   - family-names: Shinghal
     given-names: Kaustav
 license: Apache-2.0
+doi: "10.5281/zenodo.25782046"
 repository-code: "https://github.com/KaustavShinghal/medical-rag-builder"
 url: "https://kaustavshinghal.github.io/medical-rag-builder/"
 preferred-citation:
@@ -16,6 +17,7 @@ preferred-citation:
     - family-names: Shinghal
       given-names: Kaustav
   year: 2026
+  doi: "10.5281/zenodo.25782052"
   license: CC-BY-4.0
   url: "https://kaustavshinghal.github.io/medical-rag-builder/research/paper.pdf"
   notes: "Research manuscript. Synthetic evaluation."

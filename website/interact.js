@@ -41,10 +41,10 @@ function render(){
 }
 function install(platform){
   const work=platform==="win"?String.raw`py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install .
-.\.venv\Scripts\medical-memory.exe --profile "$HOME\mmb-demo" demo
-.\.venv\Scripts\medical-memory.exe --profile "$HOME\mmb-demo" board`:`python3.12 -m venv .venv
-.venv/bin/python -m pip install .
+.\.venv\Scripts\python.exe -m pip install medical-rag-builder==0.2.0
+.\.venv\Scripts\python.exe -m medrag.builder --profile "$HOME\mmb-demo" demo
+.\.venv\Scripts\python.exe -m medrag.builder --profile "$HOME\mmb-demo" board`:`python3.12 -m venv .venv
+.venv/bin/python -m pip install medical-rag-builder==0.2.0
 .venv/bin/medical-memory --profile "$HOME/mmb-demo" demo
 .venv/bin/medical-memory --profile "$HOME/mmb-demo" board`;
   get("cmd").textContent=platform==="ai"?"Read START_HERE.md and PRIVACY.md in the project folder. Set up a new isolated Python 3.12 environment and run only the fictional demo and review board. Show me which source supports the value, why the September comparison is held and where the files went. Ask before touching any personal records, connecting an AI client or sending data outside this computer.":work;
