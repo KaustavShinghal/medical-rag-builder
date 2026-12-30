@@ -1,0 +1,29 @@
+name: Publish verified Python packages
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'KaustavShinghal/medical-rag-builder'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Verify both public release files before publishing
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir dist
+          cd dist
+          for file in medical_rag_builder-0.2.0-py3-none-any.whl medical_rag_builder-0.2.0.tar.gz; do
+            curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 "https://github.com/KaustavShinghal/medical-rag-builder/releases/download/v0.2.0/$file" -o "$file"
+          done
+          sha256sum --check --strict <<'SUMS'
+          06a54ba2ad311d02f25e3f61520d381f3b46a5bf411a9cf55561717581c59ca0  medical_rag_builder-0.2.0-py3-none-any.whl
+          8e04cc75b0c07a9e687a1e66bd54e81078dde24c5a7baf74197c3ea3463912e7  medical_rag_builder-0.2.0.tar.gz
+          SUMS
+      - name: Publish with PyPI Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
